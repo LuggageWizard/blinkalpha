@@ -58,6 +58,30 @@ python -m blinkalpha run ... --on-blink "osascript -e 'beep'" --on-eyes "echo {s
 python -m blinkalpha run --source csv --file rec.csv --fs 250 --frontal Fp1,Fp2 --occipital O1,O2
 ```
 
+## Try it on real EEG
+
+The [PhysioNet EEG Motor Movement/Imagery Dataset](https://physionet.org/content/eegmmidb/1.0.0/) has a 1-minute eyes-open and a 1-minute eyes-closed recording for each of 109 people, with Fp1, Fp2, O1 and O2 at 160 Hz.
+
+```bash
+mkdir -p data
+curl -L -f -o data/S001R01.edf https://physionet.org/files/eegmmidb/1.0.0/S001/S001R01.edf   # eyes open
+curl -L -f -o data/S001R02.edf https://physionet.org/files/eegmmidb/1.0.0/S001/S001R02.edf   # eyes closed
+
+# EDF -> CSV (joins the two minutes) and measures this person's alpha levels
+python3 tools/edf_to_csv.py data/S001R01.edf data/S001R02.edf -o data/s001.csv --calibrate data/cal.json
+
+python3 -m blinkalpha run --source csv --file data/s001.csv --fs 160 \
+    --frontal Fp1,Fp2 --occipital O1,O2 --calibration data/cal.json --realtime --plot
+```
+
+Results for subject 1:
+- Alpha ratio goes from 0.17 (eyes open) to 0.68 (eyes closed), a 4× jump.
+- EYES CLOSED is flagged at 61.5 s, half a second after the files join at 61.0 s.
+- One brief false EYES OPEN at 69 s (back to closed within 0.5 s), probably an eye movement behind closed lids.
+- 8 blinks and 3 rejected "artifacts" in the eyes-open minute. Real blinks here are bigger (200–400 µV) than in the simulator, so some of those artifacts may be real blinks; the artifact rule needs tuning on real data.
+
+There's no blink answer key for real data, so judge blinks by eye on the live plot. `data/` is git-ignored.
+
 ## How it works
 
 **Blinks** (`BlinkDetector`)

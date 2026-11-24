@@ -3,3 +3,4 @@ scipy>=1.10
 matplotlib>=3.7
 brainflow>=5.10   # only needed for live hardware
 pytest>=7         # only needed for tests
+mne>=1.6         # only needed for tools/edf_to_csv.py
