@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+from collections import deque
 from dataclasses import dataclass, asdict
 
 import numpy as np
@@ -199,12 +200,14 @@ class AlphaDetector:
 
     The default thresholds are a reasonable starting point; real heads vary a
     lot, so run `calibrate()` (or `blinkalpha calibrate`) for your own.
+
+    `history` keeps the last `history_seconds` of (time, alpha ratio) pairs, for plotting.
     """
 
     def __init__(self, fs: float, window: float = 1.5, step: float = 0.25,
                  alpha_band=(8.0, 12.0), ref_band=(2.0, 30.0),
                  on_threshold: float = 0.50, off_threshold: float = 0.38,
-                 min_dwell: float = 0.5):
+                 min_dwell: float = 0.5, history_seconds: float = 600.0):
         if off_threshold >= on_threshold:
             raise ValueError("off_threshold must be below on_threshold")
         self.fs = float(fs)
@@ -217,7 +220,7 @@ class AlphaDetector:
         self.n = 0
         self.eyes_closed = False
         self.ratio = float("nan")
-        self.history: list[tuple[float, float]] = []   # (time, ratio)
+        self.history: deque[tuple[float, float]] = deque(maxlen=max(1, int(round(history_seconds / step))))   # (time, ratio)
         self._tail = None
         self._run = 0
         self._run_start = 0.0

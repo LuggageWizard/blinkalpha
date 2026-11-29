@@ -102,3 +102,12 @@ def test_calibration_roundtrip(tmp_path):
     other = AlphaDetector(FS)
     other.load_calibration(str(p))
     assert (other.on_threshold, other.off_threshold) == (0.61, 0.44)
+
+
+def test_alpha_history_is_bounded():
+    data, _ = simulate(30, FS, seed=4)
+    det = AlphaDetector(FS, history_seconds=5)
+    for i in range(0, data.shape[1], 25):
+        det.process(data[OCCIPITAL, i:i + 25])
+    assert len(det.history) == 20                     # 5 s / 0.25 s step
+    assert det.history[-1][0] == pytest.approx(30.0, abs=0.25)  # newest entry kept (within one step)
